@@ -572,47 +572,54 @@ export function App() {
         {/* ============================================================ */}
         {/* WORLD 1-5: TERMINAL LAUNCHERS & FOOTER                       */}
         {/* ============================================================ */}
-        <footer className="reveal-section border-t border-white/10 bg-[#0a0b10]/85 backdrop-blur-xl py-16 px-4 sm:px-6">
-          <div className="mx-auto max-w-6xl flex flex-col md:flex-row items-center justify-between gap-8">
-            <div className="flex items-center gap-4">
-              <PixelTomatoMascot className="h-12 w-12" />
-              <div>
-                <p className="font-pixel text-xs text-[#f7c844]">
-                  LITTLE POMODORO
-                </p>
-                <p className="text-sm text-white/70 mt-1">
-                  Open-source desktop timer by{" "}
-                  <a
-                    href={GITHUB_REPO_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-white underline hover:text-[#f7c844]"
-                  >
-                    Tanish-Sarkar
-                  </a>
-                  . Built with Python 3.13, Tkinter &amp; PyInstaller.
-                </p>
-                <p className="text-xs text-white/50 mt-1 flex items-center gap-1.5">
-                  <Terminal className="h-3.5 w-3.5" />
-                  Includes Windows CLI launchers: <code>Pomodoro.bat</code>,{" "}
-                  <code>pomodoro.cmd</code> &amp; <code>timer.cmd</code>
-                </p>
+        <footer className="reveal-section px-4 pb-10 pt-6 sm:px-6">
+          <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl border border-white/20 bg-[#12131d]/40 p-8 sm:p-10 backdrop-blur-2xl shadow-[0_24px_60px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.2)]">
+            {/* Subtle glass specular highlight */}
+            <div
+              className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.10] via-white/[0.02] to-transparent"
+              aria-hidden="true"
+            />
+            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+              <div className="flex items-center gap-4">
+                <PixelTomatoMascot className="h-12 w-12 shrink-0" />
+                <div>
+                  <p className="font-pixel text-xs text-[#f7c844]">
+                    LITTLE POMODORO
+                  </p>
+                  <p className="text-sm text-white/80 mt-1">
+                    Open-source desktop timer by{" "}
+                    <a
+                      href={GITHUB_REPO_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-white underline hover:text-[#f7c844]"
+                    >
+                      Tanish-Sarkar
+                    </a>
+                    . Built with Python 3.13, Tkinter &amp; PyInstaller.
+                  </p>
+                  <p className="text-xs text-white/60 mt-1 flex flex-wrap items-center gap-1.5">
+                    <Terminal className="h-3.5 w-3.5" />
+                    Includes Windows CLI launchers: <code>Pomodoro.bat</code>,{" "}
+                    <code>pomodoro.cmd</code> &amp; <code>timer.cmd</code>
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">
-                <Button variant="glass" size="md">
-                  <Github className="h-4 w-4" />
-                  GitHub Repository
-                </Button>
-              </a>
-              <a href={GITHUB_RELEASES_URL} target="_blank" rel="noreferrer">
-                <Button variant="pixel" size="md">
-                  <Download className="h-4 w-4" />
-                  Download Latest
-                </Button>
-              </a>
+              <div className="flex flex-wrap items-center gap-3">
+                <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">
+                  <Button variant="glass" size="md">
+                    <Github className="h-4 w-4" />
+                    GitHub Repository
+                  </Button>
+                </a>
+                <a href={GITHUB_RELEASES_URL} target="_blank" rel="noreferrer">
+                  <Button variant="pixel" size="md">
+                    <Download className="h-4 w-4" />
+                    Download Latest
+                  </Button>
+                </a>
+              </div>
             </div>
           </div>
         </footer>
