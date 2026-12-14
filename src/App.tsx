@@ -191,7 +191,6 @@ export function App() {
                 </span>
               </div>
               <InteractiveTimerPreview
-                activeSceneIndex={activeScene}
                 muted={muted}
                 onSessionComplete={handleSessionComplete}
               />
@@ -373,15 +372,16 @@ export function App() {
             <div className="mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
               <div>
                 <Badge variant="pixel" className="mb-3">
-                  WORLD 1-4 · 6 CYCLING WORLDS
+                  WORLD 1-4 · WEBSITE AMBIANCE
                 </Badge>
                 <h2 className="text-3xl sm:text-4xl font-bold text-white">
-                  Pick Your Focus Atmosphere
+                  6 Cycling Lo-Fi Website Backdrops
                 </h2>
               </div>
               <p className="text-sm text-white/70 max-w-md">
-                The page cycles smoothly between all six Lo-Fi worlds
-                automatically — or click any card below to warp straight there.
+                This site cycles smoothly between six Lo-Fi worlds in the
+                background — click any card to switch the page scenery, while
+                the desktop app brings its own built-in illustrations.
               </p>
             </div>
 

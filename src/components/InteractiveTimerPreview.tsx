@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { SCENE_BACKGROUNDS } from "@/data/pomodoroData";
+import { APP_BUILTIN_BACKGROUNDS } from "@/data/pomodoroData";
 import { playBlipSound, playPowerUpSound } from "@/lib/sound";
 import { Minus, Play, Pause, RotateCcw, Settings, History, X } from "lucide-react";
 
 interface InteractiveTimerPreviewProps {
-  activeSceneIndex: number;
   muted: boolean;
   onSessionComplete: () => void;
 }
@@ -14,10 +13,10 @@ type Phase = "FOCUS" | "BREAK" | "TIMER";
 type SubView = "main" | "set" | "log";
 
 export function InteractiveTimerPreview({
-  activeSceneIndex,
   muted,
   onSessionComplete,
 }: InteractiveTimerPreviewProps) {
+  const [appBgIdx, setAppBgIdx] = useState(0);
   const [compact, setCompact] = useState(false);
   const [mode, setMode] = useState<Mode>("FOCUS");
   const [phase, setPhase] = useState<Phase>("FOCUS");
@@ -110,11 +109,17 @@ export function InteractiveTimerPreview({
     playPowerUpSound(muted);
   };
 
+  useEffect(() => {
+    const bgTimer = window.setInterval(() => {
+      setAppBgIdx((prev) => (prev + 1) % APP_BUILTIN_BACKGROUNDS.length);
+    }, 6000);
+    return () => window.clearInterval(bgTimer);
+  }, []);
+
   const mins = Math.floor(secondsLeft / 60);
   const secs = secondsLeft % 60;
   const formatted = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   const progress = totalSeconds > 0 ? secondsLeft / totalSeconds : 1;
-  const bgScene = SCENE_BACKGROUNDS[activeSceneIndex];
 
   if (compact) {
     return (
@@ -184,13 +189,18 @@ export function InteractiveTimerPreview({
 
   return (
     <div className="relative mx-auto w-full max-w-[440px] overflow-hidden rounded-3xl border-2 border-white/25 shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
-      {/* Live Illustrated Panel Background */}
-      <img
-        src={bgScene.src}
-        alt={bgScene.title}
-        className="absolute inset-0 h-full w-full object-cover transition-all duration-700"
-      />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#0d0e15]/55 via-[#0d0e15]/45 to-[#0d0e15]/85 backdrop-blur-[2px]" />
+      {/* Live Illustrated Panel Background (from actual desktop app assets) */}
+      {APP_BUILTIN_BACKGROUNDS.map((src, i) => (
+        <img
+          key={src}
+          src={src}
+          alt={`Little Pomodoro built-in scenery ${i + 1}`}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${
+            i === appBgIdx ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      ))}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#0d0e15]/45 via-[#0d0e15]/35 to-[#0d0e15]/80" />
 
       {/* Panel Content */}
       <div className="relative z-10 flex flex-col justify-between p-5 min-h-[300px]">

@@ -64,6 +64,15 @@ export const SCENE_BACKGROUNDS: SceneBackground[] = [
   },
 ];
 
+export const APP_BUILTIN_BACKGROUNDS: string[] = [
+  "/app-backgrounds/0_0.png",
+  "/app-backgrounds/1_0.png",
+  "/app-backgrounds/2_0.png",
+  "/app-backgrounds/3_0.png",
+  "/app-backgrounds/4_0.png",
+  "/app-backgrounds/5_0.png",
+];
+
 export interface PlatformDownload {
   id: string;
   os: string;
