@@ -28,7 +28,7 @@ export function DownloadSection({ muted }: { muted: boolean }) {
       <div className="mx-auto max-w-6xl">
         <div className="mb-12 text-center">
           <Badge variant="pixel" className="mb-4">
-            WORLD 1-5 · DOWNLOAD &amp; GITHUB
+            WORLD 1-4 · DOWNLOAD &amp; GITHUB
           </Badge>
           <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-white">
             Get Little Pomodoro on Your Desktop
@@ -59,11 +59,9 @@ export function DownloadSection({ muted }: { muted: boolean }) {
 
         {/* Platform Matrix Cards */}
         <div className="grid gap-6 md:grid-cols-3">
-          {PLATFORM_DOWNLOADS.map((plat) => (
-            <Card
-              key={plat.id}
-              className="group hover:border-[#f7c844]/60 transition-all duration-300 hover:-translate-y-1"
-            >
+          {PLATFORM_DOWNLOADS.map((plat, idx) => (
+            <div key={plat.id} data-parallax={idx === 1 ? "-26" : "-10"}>
+              <Card className="stagger-card interactive-card h-full group hover:border-[#f7c844]/60 transition-colors duration-300">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <span
@@ -98,12 +96,14 @@ export function DownloadSection({ muted }: { muted: boolean }) {
                   </Button>
                 </a>
               </CardContent>
-            </Card>
+              </Card>
+            </div>
           ))}
         </div>
 
         {/* Run from Source Terminal Card */}
-        <Card className="mt-8 border-white/15 bg-[#0e1018]/85">
+        <div data-parallax="-14" className="mt-8">
+          <Card className="stagger-card interactive-card border-white/15 bg-[#0e1018]/85">
           <CardContent className="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="space-y-2 max-w-xl">
               <div className="flex items-center gap-2 text-[#4ade80] font-pixel text-[10px]">
@@ -161,7 +161,8 @@ export function DownloadSection({ muted }: { muted: boolean }) {
               </pre>
             </div>
           </CardContent>
-        </Card>
+          </Card>
+        </div>
       </div>
     </section>
   );

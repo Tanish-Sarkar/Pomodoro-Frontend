@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
 import { APP_BUILTIN_BACKGROUNDS } from "@/data/pomodoroData";
 import { playBlipSound, playPowerUpSound } from "@/lib/sound";
 import { Minus, Play, Pause, RotateCcw, Settings, History, X } from "lucide-react";
@@ -38,6 +39,35 @@ export function InteractiveTimerPreview({
     "BREAK · 5m · Completed",
     "FOCUS · 25m · Completed",
   ]);
+
+  const shellRef = useRef<HTMLDivElement>(null);
+  const subViewRef = useRef<HTMLDivElement>(null);
+  const digitsRef = useRef<HTMLButtonElement>(null);
+  const hasMounted = useRef(false);
+
+  // Playful GSAP pop when morphing between Compact Pill and Expanded Panel
+  useEffect(() => {
+    if (!hasMounted.current) {
+      hasMounted.current = true;
+      return;
+    }
+    if (!shellRef.current) return;
+    gsap.fromTo(
+      shellRef.current,
+      { scale: 0.92, y: 8, opacity: 0.85 },
+      { scale: 1, y: 0, opacity: 1, duration: 0.42, ease: "back.out(1.7)" }
+    );
+  }, [compact]);
+
+  // Crisp GSAP entrance when switching between timer, settings, and log views
+  useEffect(() => {
+    if (!subViewRef.current) return;
+    gsap.fromTo(
+      subViewRef.current,
+      { y: 10, opacity: 0, scale: 0.97 },
+      { y: 0, opacity: 1, scale: 1, duration: 0.28, ease: "power2.out" }
+    );
+  }, [subView]);
 
   const totalSeconds =
     phase === "FOCUS"
@@ -88,12 +118,26 @@ export function InteractiveTimerPreview({
   const handleStartPause = () => {
     playBlipSound(muted);
     setRunning((r) => !r);
+    if (digitsRef.current) {
+      gsap.fromTo(
+        digitsRef.current,
+        { scale: 1.07 },
+        { scale: 1, duration: 0.35, ease: "elastic.out(1, 0.5)" }
+      );
+    }
   };
 
   const handleReset = () => {
     playBlipSound(muted);
     setRunning(false);
     setSecondsLeft(totalSeconds);
+    if (digitsRef.current) {
+      gsap.fromTo(
+        digitsRef.current,
+        { rotation: -2, scale: 0.94 },
+        { rotation: 0, scale: 1, duration: 0.4, ease: "back.out(2)" }
+      );
+    }
   };
 
   const handleSaveSettings = () => {
@@ -123,7 +167,7 @@ export function InteractiveTimerPreview({
 
   if (compact) {
     return (
-      <div className="flex flex-col items-center gap-3">
+      <div ref={shellRef} className="flex flex-col items-center gap-3">
         <div
           onClick={() => {
             playBlipSound(muted);
@@ -188,7 +232,10 @@ export function InteractiveTimerPreview({
   }
 
   return (
-    <div className="relative mx-auto w-full max-w-[440px] overflow-hidden rounded-3xl border-2 border-white/25 shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
+    <div
+      ref={shellRef}
+      className="relative mx-auto w-full max-w-[440px] overflow-hidden rounded-3xl border-2 border-white/25 shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
+    >
       {/* Live Illustrated Panel Background (from actual desktop app assets) */}
       {APP_BUILTIN_BACKGROUNDS.map((src, i) => (
         <img
@@ -263,74 +310,77 @@ export function InteractiveTimerPreview({
         </div>
 
         {/* Center Body */}
-        {subView === "main" && (
-          <div className="my-5 flex flex-col items-center text-center">
-            <span className="mb-1 rounded-full bg-black/45 px-3 py-0.5 font-pixel text-[9px] tracking-widest text-[#f7c844] border border-white/15">
-              {phase} SESSION
-            </span>
-            <button
-              onClick={() => {
-                playBlipSound(muted);
-                setCompact(true);
-              }}
-              title="Click timer to collapse to compact pill"
-              className="font-retro text-7xl sm:text-8xl leading-none tracking-wider text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)] hover:scale-[1.02] transition-transform cursor-pointer"
-            >
-              {formatted}
-            </button>
-          </div>
-        )}
-
-        {subView === "set" && (
-          <div className="my-4 rounded-2xl bg-black/65 p-4 border border-white/15 backdrop-blur-md">
-            <div className="grid grid-cols-3 gap-3 mb-3">
-              {[
-                { label: "FOCUS (m)", val: draftFocus, set: setDraftFocus },
-                { label: "BREAK (m)", val: draftBreak, set: setDraftBreak },
-                { label: "TIMER (m)", val: draftTimer, set: setDraftTimer },
-              ].map((item) => (
-                <label key={item.label} className="flex flex-col gap-1 text-left">
-                  <span className="font-pixel text-[8px] text-white/70">
-                    {item.label}
-                  </span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={1440}
-                    value={item.val}
-                    onChange={(e) => item.set(e.target.value)}
-                    className="w-full rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 font-retro text-2xl text-white focus:border-[#f7c844] focus:outline-none"
-                  />
-                </label>
-              ))}
+        <div ref={subViewRef}>
+          {subView === "main" && (
+            <div className="my-5 flex flex-col items-center text-center">
+              <span className="mb-1 rounded-full bg-black/45 px-3 py-0.5 font-pixel text-[9px] tracking-widest text-[#f7c844] border border-white/15">
+                {phase} SESSION
+              </span>
+              <button
+                ref={digitsRef}
+                onClick={() => {
+                  playBlipSound(muted);
+                  setCompact(true);
+                }}
+                title="Click timer to collapse to compact pill"
+                className="font-retro text-7xl sm:text-8xl leading-none tracking-wider text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)] hover:scale-[1.02] transition-transform cursor-pointer"
+              >
+                {formatted}
+              </button>
             </div>
-            <button
-              onClick={handleSaveSettings}
-              className="w-full pixel-btn rounded-xl bg-[#4ade80] py-2 font-pixel text-[10px] text-[#16141c] cursor-pointer"
-            >
-              SAVE SETTINGS
-            </button>
-          </div>
-        )}
+          )}
 
-        {subView === "log" && (
-          <div className="my-4 rounded-2xl bg-black/65 p-4 border border-white/15 backdrop-blur-md">
-            <p className="font-pixel text-[9px] text-[#f7c844] mb-2">
-              RECENT COMPLETED PERIODS
-            </p>
-            <ul className="space-y-1.5 text-left">
-              {logs.map((entry, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-1.5 text-xs text-white/85 border border-white/10"
-                >
-                  <span>{entry}</span>
-                  <span className="font-pixel text-[8px] text-emerald-400">✓</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+          {subView === "set" && (
+            <div className="my-4 rounded-2xl bg-black/65 p-4 border border-white/15 backdrop-blur-md">
+              <div className="grid grid-cols-3 gap-3 mb-3">
+                {[
+                  { label: "FOCUS (m)", val: draftFocus, set: setDraftFocus },
+                  { label: "BREAK (m)", val: draftBreak, set: setDraftBreak },
+                  { label: "TIMER (m)", val: draftTimer, set: setDraftTimer },
+                ].map((item) => (
+                  <label key={item.label} className="flex flex-col gap-1 text-left">
+                    <span className="font-pixel text-[8px] text-white/70">
+                      {item.label}
+                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={1440}
+                      value={item.val}
+                      onChange={(e) => item.set(e.target.value)}
+                      className="w-full rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 font-retro text-2xl text-white focus:border-[#f7c844] focus:outline-none"
+                    />
+                  </label>
+                ))}
+              </div>
+              <button
+                onClick={handleSaveSettings}
+                className="w-full pixel-btn rounded-xl bg-[#4ade80] py-2 font-pixel text-[10px] text-[#16141c] cursor-pointer"
+              >
+                SAVE SETTINGS
+              </button>
+            </div>
+          )}
+
+          {subView === "log" && (
+            <div className="my-4 rounded-2xl bg-black/65 p-4 border border-white/15 backdrop-blur-md">
+              <p className="font-pixel text-[9px] text-[#f7c844] mb-2">
+                RECENT COMPLETED PERIODS
+              </p>
+              <ul className="space-y-1.5 text-left">
+                {logs.map((entry, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-1.5 text-xs text-white/85 border border-white/10"
+                  >
+                    <span>{entry}</span>
+                    <span className="font-pixel text-[8px] text-emerald-400">✓</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
 
         {/* Bottom Controls */}
         <div className="flex items-center justify-center gap-3">

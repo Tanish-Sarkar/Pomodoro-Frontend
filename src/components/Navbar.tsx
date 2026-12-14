@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
 import { GITHUB_RELEASES_URL, GITHUB_REPO_URL } from "@/data/pomodoroData";
 import { Download, Github, Volume2, VolumeX } from "lucide-react";
 import { PixelTomatoMascot } from "./PixelSprites";
@@ -11,9 +13,35 @@ interface NavbarProps {
 }
 
 export function Navbar({ coins, muted, onToggleMute, worldCode }: NavbarProps) {
+  const coinRef = useRef<HTMLDivElement>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    if (!coinRef.current) return;
+    gsap.fromTo(
+      coinRef.current,
+      { scale: 1.28, y: -3 },
+      { scale: 1, y: 0, duration: 0.45, ease: "elastic.out(1, 0.5)" }
+    );
+  }, [coins]);
+
+  useEffect(() => {
+    if (!worldRef.current) return;
+    gsap.fromTo(
+      worldRef.current,
+      { y: -6, opacity: 0.4 },
+      { y: 0, opacity: 1, duration: 0.4, ease: "power2.out" }
+    );
+  }, [worldCode]);
+
   return (
     <header className="fixed top-0 left-0 right-0 z-50 px-4 pt-3 sm:px-6">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between rounded-2xl border border-white/15 bg-[#11121c]/75 px-4 py-2.5 backdrop-blur-xl shadow-2xl">
+      <nav className="relative mx-auto flex max-w-6xl items-center justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#11121c]/75 px-4 py-2.5 backdrop-blur-xl shadow-2xl">
         {/* Brand */}
         <a href="#top" className="flex items-center gap-2.5 group">
           <PixelTomatoMascot className="h-8 w-8 shrink-0" />
@@ -29,14 +57,14 @@ export function Navbar({ coins, muted, onToggleMute, worldCode }: NavbarProps) {
 
         {/* Mario-style HUD Counters */}
         <div className="hidden md:flex items-center gap-5 rounded-xl border border-white/10 bg-black/30 px-4 py-1.5">
-          <div className="flex items-center gap-2">
+          <div ref={coinRef} className="flex items-center gap-2">
             <span className="inline-block h-3 w-3 rounded-full bg-[#f7c844] shadow-[0_0_8px_#f7c844]" />
             <span className="font-pixel text-[10px] text-[#f7c844]">
               COINS × {String(coins).padStart(2, "0")}
             </span>
           </div>
           <div className="h-3.5 w-px bg-white/15" />
-          <div className="font-pixel text-[10px] text-sky-300">
+          <div ref={worldRef} className="font-pixel text-[10px] text-sky-300">
             WORLD {worldCode}
           </div>
         </div>
@@ -70,6 +98,12 @@ export function Navbar({ coins, muted, onToggleMute, worldCode }: NavbarProps) {
             </Button>
           </a>
         </div>
+
+        {/* GSAP Scrubbed Scroll Progress Bar */}
+        <div
+          className="nav-scroll-progress pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] origin-left scale-x-0 bg-gradient-to-r from-[#f7c844] via-[#38bdf8] to-[#4ade80]"
+          aria-hidden="true"
+        />
       </nav>
     </header>
   );

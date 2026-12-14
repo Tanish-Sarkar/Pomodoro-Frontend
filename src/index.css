@@ -8,14 +8,13 @@
   }
 
   html {
-    scroll-behavior: smooth;
     font-family: var(--font-sans);
     background-color: #0d0e15;
     color: #f5f0e6;
   }
 
   body {
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 }
 

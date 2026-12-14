@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
 import {
   APP_FEATURES,
   GITHUB_RELEASES_URL,
   GITHUB_REPO_URL,
   SCENE_BACKGROUNDS,
 } from "@/data/pomodoroData";
-import { playCoinSound, playPowerUpSound } from "@/lib/sound";
+import { playCoinSound } from "@/lib/sound";
 import { BackgroundCycler } from "@/components/BackgroundCycler";
 import { Navbar } from "@/components/Navbar";
 import { InteractiveTimerPreview } from "@/components/InteractiveTimerPreview";
@@ -45,48 +46,249 @@ export function App() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // GSAP entrance & ScrollTrigger story reveals
+  // Lenis smooth scroll + GSAP ScrollTrigger parallax & playful micro-interactions
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from(".hero-stagger", {
-        y: 28,
-        opacity: 0,
-        duration: 0.85,
-        stagger: 0.12,
-        ease: "power3.out",
-      });
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+      anchors: true,
+    });
 
-      gsap.utils.toArray<HTMLElement>(".reveal-section").forEach((section) => {
-        gsap.from(section, {
-          y: 44,
+    lenis.on("scroll", ScrollTrigger.update);
+
+    const onTick = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(onTick);
+    gsap.ticker.lagSmoothing(0);
+
+    const cleanups: Array<() => void> = [];
+    const mm = gsap.matchMedia();
+
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const ctx = gsap.context(() => {
+        // 1. Hero bouncy stagger entrance
+        gsap.from(".hero-stagger", {
+          y: 28,
           opacity: 0,
-          duration: 0.8,
-          ease: "power2.out",
+          duration: 0.85,
+          stagger: 0.11,
+          ease: "power3.out",
+        });
+
+        // 2. Navbar scroll progress bar
+        gsap.to(".nav-scroll-progress", {
+          scaleX: 1,
+          ease: "none",
           scrollTrigger: {
-            trigger: section,
-            start: "top 82%",
-            once: true,
+            trigger: mainRef.current,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: true,
           },
         });
-      });
 
-      gsap.utils.toArray<HTMLElement>(".stagger-card").forEach((card, idx) => {
-        gsap.from(card, {
-          y: 30,
-          opacity: 0,
-          duration: 0.65,
-          delay: (idx % 4) * 0.08,
-          ease: "power2.out",
+        // 3. Cycling Lo-Fi website background parallax
+        gsap.fromTo(
+          ".bg-parallax-layer",
+          { yPercent: -4 },
+          {
+            yPercent: 4,
+            ease: "none",
+            scrollTrigger: {
+              trigger: mainRef.current,
+              start: "top top",
+              end: "bottom bottom",
+              scrub: true,
+            },
+          }
+        );
+
+        // 4. Hero split-depth parallax (copy vs interactive timer widget)
+        gsap.to(".hero-parallax-copy", {
+          y: -36,
+          ease: "none",
           scrollTrigger: {
-            trigger: card,
-            start: "top 88%",
-            once: true,
+            trigger: ".hero-section",
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
           },
         });
-      });
-    }, mainRef);
 
-    return () => ctx.revert();
+        gsap.to(".hero-parallax-widget", {
+          y: -74,
+          ease: "none",
+          scrollTrigger: {
+            trigger: ".hero-section",
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+
+        gsap.to(".hero-scroll-cue", {
+          y: 24,
+          opacity: 0.15,
+          ease: "none",
+          scrollTrigger: {
+            trigger: ".hero-section",
+            start: "top top",
+            end: "45% top",
+            scrub: true,
+          },
+        });
+
+        // 5. Section story reveals
+        gsap.utils.toArray<HTMLElement>(".reveal-section").forEach((section) => {
+          gsap.from(section, {
+            y: 40,
+            opacity: 0,
+            duration: 0.8,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: section,
+              start: "top 84%",
+              once: true,
+            },
+          });
+        });
+
+        // 6. Card stagger entrance with subtle playful pop
+        gsap.utils.toArray<HTMLElement>(".stagger-card").forEach((card, idx) => {
+          gsap.from(card, {
+            y: 34,
+            scale: 0.96,
+            opacity: 0,
+            duration: 0.65,
+            delay: (idx % 4) * 0.08,
+            ease: "back.out(1.25)",
+            scrollTrigger: {
+              trigger: card,
+              start: "top 88%",
+              once: true,
+            },
+          });
+        });
+
+        // 7. Scrubbed scroll parallax for cards & showcase columns
+        gsap.utils.toArray<HTMLElement>("[data-parallax]").forEach((el) => {
+          const offset = Number(el.dataset.parallax ?? -20);
+          gsap.to(el, {
+            y: offset,
+            ease: "none",
+            scrollTrigger: {
+              trigger: el,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.7,
+            },
+          });
+        });
+
+        // 8. Inner parallax zoom/pan on the woodland banner
+        gsap.fromTo(
+          ".banner-parallax-img",
+          { yPercent: -6, scale: 1.12 },
+          {
+            yPercent: 6,
+            scale: 1.04,
+            ease: "none",
+            scrollTrigger: {
+              trigger: ".banner-parallax-frame",
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+            },
+          }
+        );
+
+        // 9. Playful GSAP hover micro-interactions on interactive cards
+        gsap.utils.toArray<HTMLElement>(".interactive-card").forEach((card) => {
+          const media = card.querySelector<HTMLElement>(".card-float-media");
+          const badge = card.querySelector<HTMLElement>(".card-badge-pop");
+
+          const onEnter = () => {
+            gsap.to(card, {
+              y: -6,
+              scale: 1.015,
+              duration: 0.28,
+              ease: "power2.out",
+              overwrite: "auto",
+            });
+            if (media) {
+              gsap.to(media, {
+                scale: 1.06,
+                rotation: -1.5,
+                y: -3,
+                duration: 0.35,
+                ease: "back.out(1.8)",
+                overwrite: "auto",
+              });
+            }
+            if (badge) {
+              gsap.to(badge, {
+                scale: 1.08,
+                rotation: -2,
+                duration: 0.28,
+                ease: "back.out(2)",
+                overwrite: "auto",
+              });
+            }
+          };
+
+          const onLeave = () => {
+            gsap.to(card, {
+              y: 0,
+              scale: 1,
+              duration: 0.35,
+              ease: "power2.out",
+              overwrite: "auto",
+            });
+            if (media) {
+              gsap.to(media, {
+                scale: 1,
+                rotation: 0,
+                y: 0,
+                duration: 0.35,
+                ease: "power2.out",
+                overwrite: "auto",
+              });
+            }
+            if (badge) {
+              gsap.to(badge, {
+                scale: 1,
+                rotation: 0,
+                duration: 0.3,
+                ease: "power2.out",
+                overwrite: "auto",
+              });
+            }
+          };
+
+          card.addEventListener("mouseenter", onEnter);
+          card.addEventListener("mouseleave", onLeave);
+          cleanups.push(() => {
+            card.removeEventListener("mouseenter", onEnter);
+            card.removeEventListener("mouseleave", onLeave);
+          });
+        });
+      }, mainRef);
+
+      return () => {
+        cleanups.forEach((fn) => fn());
+        cleanups.length = 0;
+        ctx.revert();
+      };
+    });
+
+    ScrollTrigger.refresh();
+
+    return () => {
+      mm.revert();
+      gsap.ticker.remove(onTick);
+      lenis.destroy();
+    };
   }, []);
 
   const handleCoinHit = () => {
@@ -101,7 +303,7 @@ export function App() {
   const currentScene = SCENE_BACKGROUNDS[activeScene];
 
   return (
-    <div ref={mainRef} id="top" className="relative min-h-[380vh] text-[#f5f0e6]">
+    <div ref={mainRef} id="top" className="relative min-h-screen text-[#f5f0e6]">
       {/* 6-Scene Smoothly Cycling Lo-Fi Website Background */}
       <BackgroundCycler activeIndex={activeScene} />
 
@@ -117,10 +319,10 @@ export function App() {
         {/* ============================================================ */}
         {/* WORLD 1-1: HERO & PLAYABLE COMPACT/EXPANDED PREVIEW (~100vh) */}
         {/* ============================================================ */}
-        <section className="relative flex min-h-screen flex-col items-center justify-center px-4 pt-28 pb-16 sm:px-6">
+        <section className="hero-section relative flex min-h-screen flex-col items-center justify-center px-4 pt-28 pb-16 sm:px-6">
           <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-12">
             {/* Left Copy & Broad GitHub / Download CTAs */}
-            <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
+            <div className="hero-parallax-copy lg:col-span-6 space-y-6 text-center lg:text-left">
               <div className="hero-stagger flex flex-wrap items-center justify-center lg:justify-start gap-3">
                 <Badge variant="pixel">WORLD {currentScene.world} · OPEN SOURCE</Badge>
                 <Badge variant="glass">Win64 · macOS ARM64 · Linux x64</Badge>
@@ -174,22 +376,24 @@ export function App() {
             </div>
 
             {/* Right: Live Interactive Little Pomodoro Widget */}
-            <div className="lg:col-span-6 hero-stagger">
-              <div className="mb-3 flex items-center justify-center gap-2">
-                <span className="font-pixel text-[9px] text-[#f7c844] tracking-wider">
-                  LIVE INTERACTIVE DEMO · TRY CLICKING START OR COLLAPSE (−)
-                </span>
+            <div className="hero-parallax-widget lg:col-span-6">
+              <div className="hero-stagger">
+                <div className="mb-3 flex items-center justify-center gap-2">
+                  <span className="font-pixel text-[9px] text-[#f7c844] tracking-wider">
+                    LIVE INTERACTIVE DEMO · TRY CLICKING START OR COLLAPSE (−)
+                  </span>
+                </div>
+                <InteractiveTimerPreview
+                  muted={muted}
+                  onSessionComplete={handleSessionComplete}
+                />
               </div>
-              <InteractiveTimerPreview
-                muted={muted}
-                onSessionComplete={handleSessionComplete}
-              />
             </div>
           </div>
 
           <a
             href="#story"
-            className="mt-12 inline-flex flex-col items-center gap-1.5 text-xs text-white/60 hover:text-[#f7c844] transition"
+            className="hero-scroll-cue mt-12 inline-flex flex-col items-center gap-1.5 text-xs text-white/60 hover:text-[#f7c844] transition"
           >
             <span className="font-pixel text-[9px]">SCROLL TO EXPLORE STORY</span>
             <ArrowDown className="h-4 w-4 animate-bounce" />
@@ -218,84 +422,90 @@ export function App() {
 
             {/* Mobbin-Inspired 3-Card Real App Showcase */}
             <div className="grid gap-6 lg:grid-cols-3">
-              <Card className="stagger-card overflow-hidden flex flex-col">
-                <div className="flex h-52 items-center justify-center bg-black/45 p-6 border-b border-white/10">
-                  <img
-                    src="/app-docs/compact.png"
-                    alt="Compact focus timer pill with progress ring"
-                    className="max-h-24 w-auto rounded-xl shadow-2xl border border-white/15"
-                  />
-                </div>
-                <CardContent className="p-6 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-pixel text-[9px] text-[#f7c844]">
-                      01 · COMPACT PILL
-                    </span>
-                    <Clock className="h-4 w-4 text-white/50" />
+              <div data-parallax="-12">
+                <Card className="stagger-card interactive-card h-full overflow-hidden flex flex-col">
+                  <div className="flex h-52 items-center justify-center bg-black/45 p-6 border-b border-white/10">
+                    <img
+                      src="/app-docs/compact.png"
+                      alt="Compact focus timer pill with progress ring"
+                      className="card-float-media max-h-24 w-auto rounded-xl shadow-2xl border border-white/15"
+                    />
                   </div>
-                  <h3 className="text-lg font-bold text-white">
-                    Floating Always-On-Top Pill
-                  </h3>
-                  <p className="text-sm text-white/70 leading-relaxed">
-                    Drag anywhere on your screen. A crisp circular indicator
-                    shrinks as time runs out; right-click for quick start, pause,
-                    or quit.
-                  </p>
-                </CardContent>
-              </Card>
+                  <CardContent className="p-6 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="card-badge-pop font-pixel text-[9px] text-[#f7c844]">
+                        01 · COMPACT PILL
+                      </span>
+                      <Clock className="h-4 w-4 text-white/50" />
+                    </div>
+                    <h3 className="text-lg font-bold text-white">
+                      Floating Always-On-Top Pill
+                    </h3>
+                    <p className="text-sm text-white/70 leading-relaxed">
+                      Drag anywhere on your screen. A crisp circular indicator
+                      shrinks as time runs out; right-click for quick start, pause,
+                      or quit.
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
 
-              <Card className="stagger-card overflow-hidden flex flex-col">
-                <div className="flex h-52 items-center justify-center bg-black/45 p-4 border-b border-white/10">
-                  <img
-                    src="/app-docs/expanded.png"
-                    alt="Expanded Pomodoro timer with illustrated background"
-                    className="max-h-44 w-auto rounded-xl shadow-2xl border border-white/15 object-contain"
-                  />
-                </div>
-                <CardContent className="p-6 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-pixel text-[9px] text-sky-300">
-                      02 · EXPANDED PANEL
-                    </span>
-                    <Layers className="h-4 w-4 text-white/50" />
+              <div data-parallax="-30">
+                <Card className="stagger-card interactive-card h-full overflow-hidden flex flex-col">
+                  <div className="flex h-52 items-center justify-center bg-black/45 p-4 border-b border-white/10">
+                    <img
+                      src="/app-docs/expanded.png"
+                      alt="Expanded Pomodoro timer with illustrated background"
+                      className="card-float-media max-h-44 w-auto rounded-xl shadow-2xl border border-white/15 object-contain"
+                    />
                   </div>
-                  <h3 className="text-lg font-bold text-white">
-                    Illustrated Scenery &amp; Controls
-                  </h3>
-                  <p className="text-sm text-white/70 leading-relaxed">
-                    Toggle between <strong>FOCUS</strong> (auto-cycling Pomodoro
-                    &amp; break) and <strong>TIMER</strong> (one-off countdown).
-                    Click the timer or minus button to collapse.
-                  </p>
-                </CardContent>
-              </Card>
+                  <CardContent className="p-6 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="card-badge-pop font-pixel text-[9px] text-sky-300">
+                        02 · EXPANDED PANEL
+                      </span>
+                      <Layers className="h-4 w-4 text-white/50" />
+                    </div>
+                    <h3 className="text-lg font-bold text-white">
+                      Illustrated Scenery &amp; Controls
+                    </h3>
+                    <p className="text-sm text-white/70 leading-relaxed">
+                      Toggle between <strong>FOCUS</strong> (auto-cycling Pomodoro
+                      &amp; break) and <strong>TIMER</strong> (one-off countdown).
+                      Click the timer or minus button to collapse.
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
 
-              <Card className="stagger-card overflow-hidden flex flex-col">
-                <div className="flex h-52 items-center justify-center bg-black/45 p-4 border-b border-white/10">
-                  <img
-                    src="/app-docs/settings.png"
-                    alt="Settings panel for focus, break and timer durations"
-                    className="max-h-44 w-auto rounded-xl shadow-2xl border border-white/15 object-contain"
-                  />
-                </div>
-                <CardContent className="p-6 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-pixel text-[9px] text-emerald-300">
-                      03 · SETTINGS &amp; LOG
-                    </span>
-                    <Bell className="h-4 w-4 text-white/50" />
+              <div data-parallax="-18">
+                <Card className="stagger-card interactive-card h-full overflow-hidden flex flex-col">
+                  <div className="flex h-52 items-center justify-center bg-black/45 p-4 border-b border-white/10">
+                    <img
+                      src="/app-docs/settings.png"
+                      alt="Settings panel for focus, break and timer durations"
+                      className="card-float-media max-h-44 w-auto rounded-xl shadow-2xl border border-white/15 object-contain"
+                    />
                   </div>
-                  <h3 className="text-lg font-bold text-white">
-                    1–1,440 Min Custom Durations
-                  </h3>
-                  <p className="text-sm text-white/70 leading-relaxed">
-                    Configure Focus, Break, and Timer minutes right inside the
-                    panel. Saves locally to{" "}
-                    <code className="text-amber-300">.little_pomodoro.json</code>{" "}
-                    and rings the system bell on completion.
-                  </p>
-                </CardContent>
-              </Card>
+                  <CardContent className="p-6 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="card-badge-pop font-pixel text-[9px] text-emerald-300">
+                        03 · SETTINGS &amp; LOG
+                      </span>
+                      <Bell className="h-4 w-4 text-white/50" />
+                    </div>
+                    <h3 className="text-lg font-bold text-white">
+                      1–1,440 Min Custom Durations
+                    </h3>
+                    <p className="text-sm text-white/70 leading-relaxed">
+                      Configure Focus, Break, and Timer minutes right inside the
+                      panel. Saves locally to{" "}
+                      <code className="text-amber-300">.little_pomodoro.json</code>{" "}
+                      and rings the system bell on completion.
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           </div>
         </section>
@@ -306,7 +516,7 @@ export function App() {
         <section className="reveal-section py-28 px-4 sm:px-6">
           <div className="mx-auto max-w-6xl">
             <div className="grid gap-10 lg:grid-cols-12 items-center">
-              <div className="lg:col-span-5 space-y-5">
+              <div data-parallax="-14" className="lg:col-span-5 space-y-5">
                 <Badge variant="pixel">WORLD 1-3 · POWER-UPS</Badge>
                 <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
                   Built for deep work, not distractions.
@@ -317,24 +527,24 @@ export function App() {
                   gentle scenery that shifts every minute.
                 </p>
 
-                <div className="overflow-hidden rounded-2xl border border-white/20 shadow-2xl">
+                <div className="banner-parallax-frame overflow-hidden rounded-2xl border border-white/20 shadow-2xl">
                   <img
                     src="/app-docs/banner.png"
                     alt="Little Pomodoro woodland cottage banner"
-                    className="w-full h-auto object-cover"
+                    className="banner-parallax-img w-full h-auto object-cover will-change-transform"
                   />
                 </div>
               </div>
 
-              <div className="lg:col-span-7 grid gap-5 sm:grid-cols-2">
+              <div data-parallax="-32" className="lg:col-span-7 grid gap-5 sm:grid-cols-2">
                 {APP_FEATURES.map((feat) => (
                   <Card
                     key={feat.world}
-                    className="stagger-card p-6 hover:border-white/30 transition-all"
+                    className="stagger-card interactive-card p-6 hover:border-white/30 transition-colors"
                   >
                     <div className="flex items-center justify-between mb-3">
                       <span
-                        className="font-pixel text-[9px] px-2 py-1 rounded bg-white/10"
+                        className="card-badge-pop font-pixel text-[9px] px-2 py-1 rounded bg-white/10"
                         style={{ color: feat.color }}
                       >
                         {feat.world}
@@ -355,80 +565,12 @@ export function App() {
         </section>
 
         {/* ============================================================ */}
-        {/* WORLD 1-4: INTERACTIVE 6-SCENE LO-FI GALLERY                 */}
-        {/* ============================================================ */}
-        <section className="reveal-section py-28 px-4 sm:px-6">
-          <div className="mx-auto max-w-6xl">
-            <div className="mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-              <div>
-                <Badge variant="pixel" className="mb-3">
-                  WORLD 1-4 · WEBSITE AMBIANCE
-                </Badge>
-                <h2 className="text-3xl sm:text-4xl font-bold text-white">
-                  6 Cycling Lo-Fi Website Backdrops
-                </h2>
-              </div>
-              <p className="text-sm text-white/70 max-w-md">
-                This site cycles smoothly between six Lo-Fi worlds in the
-                background — click any card to switch the page scenery, while
-                the desktop app brings its own built-in illustrations.
-              </p>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {SCENE_BACKGROUNDS.map((scene, idx) => {
-                const isSelected = idx === activeScene;
-                return (
-                  <button
-                    key={scene.id}
-                    onClick={() => {
-                      setActiveScene(idx);
-                      playPowerUpSound(muted);
-                    }}
-                    className={`stagger-card group relative overflow-hidden rounded-2xl border-2 text-left transition-all cursor-pointer ${
-                      isSelected
-                        ? "border-[#f7c844] shadow-[0_0_30px_rgba(247,200,68,0.28)] scale-[1.01]"
-                        : "border-white/15 hover:border-white/40"
-                    }`}
-                  >
-                    <div className="aspect-video w-full overflow-hidden">
-                      <img
-                        src={scene.src}
-                        alt={scene.title}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </div>
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0d0e15] via-[#0d0e15]/25 to-transparent" />
-                    <div className="absolute bottom-0 left-0 right-0 p-4 flex items-end justify-between">
-                      <div>
-                        <span className="font-pixel text-[9px] text-[#f7c844]">
-                          WORLD {scene.world}
-                        </span>
-                        <h3 className="text-base font-bold text-white">
-                          {scene.title}
-                        </h3>
-                        <p className="text-xs text-white/70">{scene.vibe}</p>
-                      </div>
-                      {isSelected && (
-                        <span className="rounded-md bg-[#f7c844] px-2 py-1 font-pixel text-[8px] text-[#16141c]">
-                          ACTIVE
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ============================================================ */}
-        {/* WORLD 1-5: DOWNLOAD & GITHUB REPOSITORY SHOWCASE             */}
+        {/* WORLD 1-4: DOWNLOAD & GITHUB REPOSITORY SHOWCASE             */}
         {/* ============================================================ */}
         <DownloadSection muted={muted} />
 
         {/* ============================================================ */}
-        {/* WORLD 1-6: TERMINAL LAUNCHERS & FOOTER                       */}
+        {/* WORLD 1-5: TERMINAL LAUNCHERS & FOOTER                       */}
         {/* ============================================================ */}
         <footer className="reveal-section border-t border-white/10 bg-[#0a0b10]/85 backdrop-blur-xl py-16 px-4 sm:px-6">
           <div className="mx-auto max-w-6xl flex flex-col md:flex-row items-center justify-between gap-8">
