@@ -32,20 +32,18 @@ gsap.registerPlugin(ScrollTrigger);
 
 export function App() {
   const [activeScene, setActiveScene] = useState(0);
-  const [autoCycle, setAutoCycle] = useState(true);
   const [coins, setCoins] = useState(3);
   const [muted, setMuted] = useState(false);
 
   const mainRef = useRef<HTMLDivElement>(null);
 
-  // Smoothly cycle through all 6 Lo-Fi backgrounds
+  // Smoothly cycle through all 6 Lo-Fi website backgrounds
   useEffect(() => {
-    if (!autoCycle) return;
     const timer = window.setInterval(() => {
       setActiveScene((prev) => (prev + 1) % SCENE_BACKGROUNDS.length);
-    }, 8500);
+    }, 7500);
     return () => window.clearInterval(timer);
-  }, [autoCycle]);
+  }, []);
 
   // GSAP entrance & ScrollTrigger story reveals
   useEffect(() => {
@@ -104,16 +102,8 @@ export function App() {
 
   return (
     <div ref={mainRef} id="top" className="relative min-h-[380vh] text-[#f5f0e6]">
-      {/* 6-Scene Smoothly Cycling Lo-Fi Background */}
-      <BackgroundCycler
-        activeIndex={activeScene}
-        onSelectScene={(idx) => {
-          setActiveScene(idx);
-          playCoinSound(muted);
-        }}
-        autoCycle={autoCycle}
-        onToggleAutoCycle={() => setAutoCycle((a) => !a)}
-      />
+      {/* 6-Scene Smoothly Cycling Lo-Fi Website Background */}
+      <BackgroundCycler activeIndex={activeScene} />
 
       {/* Sticky Mario-HUD Navbar */}
       <Navbar
